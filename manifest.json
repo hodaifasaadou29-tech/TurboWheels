@@ -1,0 +1,35 @@
+{
+  "name": "عجلات DZ – سوق الجزائر",
+  "short_name": "عجلات DZ",
+  "description": "سوق بيع وشراء عجلات السيارات في الجزائر",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0F0F0F",
+  "theme_color": "#E63000",
+  "orientation": "portrait",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "https://api.iconify.design/twemoji/tire.svg?width=192&height=192",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://api.iconify.design/twemoji/tire.svg?width=512&height=512",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["shopping", "automotive"],
+  "shortcuts": [
+    {
+      "name": "نشر إعلان",
+      "short_name": "إعلان",
+      "url": "./index.html#add",
+      "icons": [{"src": "https://api.iconify.design/twemoji/tire.svg", "sizes": "96x96"}]
+    }
+  ]
+}

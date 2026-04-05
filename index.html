@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#E63000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="عجلات DZ">
+<meta name="description" content="سوق بيع وشراء عجلات السيارات في الجزائر">
+<title>عجلات DZ – سوق الجزائر</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+
+<style>
+:root {
+  --primary: #E63000;
+  --primary-dark: #B52500;
+  --primary-light: #FF7A50;
+  --accent: #FFB800;
+  --bg: #0F0F0F;
+  --bg2: #1A1A1A;
+  --bg3: #242424;
+  --card: #1E1E1E;
+  --border: #333;
+  --text: #F0F0F0;
+  --text2: #A0A0A0;
+  --green: #00C853;
+  --radius: 14px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+body {
+  font-family: 'Cairo', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ===== HEADER ===== */
+header {
+  background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 60%, var(--primary-light) 100%);
+  padding: 0;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  box-shadow: 0 2px 20px rgba(230,48,0,0.4);
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-icon {
+  width: 42px;
+  height: 42px;
+  background: rgba(255,255,255,0.2);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  backdrop-filter: blur(4px);
+}
+
+.logo-text h1 {
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  line-height: 1.1;
+}
+
+.logo-text span {
+  font-size: 11px;
+  opacity: 0.85;
+  font-weight: 400;
+}
+
+.header-badge {
+  background: rgba(255,255,255,0.15);
+  border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 20px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  backdrop-filter: blur(4px);
+}
+
+/* ===== TABS NAV ===== */
+.tab-nav {
+  background: var(--bg2);
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 70px;
+  z-index: 999;
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 13px 8px;
+  background: none;
+  border: none;
+  color: var(--text2);
+  font-family: 'Cairo', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  border-bottom: 3px solid transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.tab-btn .tab-icon { font-size: 18px; }
+
+.tab-btn.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+
+/* ===== PAGES ===== */
+.page { display: none; padding: 16px; }
+.page.active { display: block; }
+
+/* ===== SEARCH BAR ===== */
+.search-wrap {
+  position: relative;
+  margin-bottom: 16px;
+}
+
+.search-wrap input {
+  width: 100%;
+  background: var(--bg3);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px 12px 44px;
+  color: var(--text);
+  font-family: 'Cairo', sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.search-wrap input:focus { border-color: var(--primary); }
+
+.search-wrap .search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 18px;
+  color: var(--text2);
+}
+
+/* ===== FILTER PILLS ===== */
+.filter-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  scrollbar-width: none;
+  margin-bottom: 16px;
+}
+.filter-scroll::-webkit-scrollbar { display: none; }
+
+.pill {
+  white-space: nowrap;
+  padding: 7px 16px;
+  border-radius: 20px;
+  background: var(--bg3);
+  border: 1.5px solid var(--border);
+  color: var(--text2);
+  font-family: 'Cairo', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.pill.active, .pill:active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: white;
+}
+
+/* ===== STATS BAR ===== */
+.stats-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  text-align: center;
+}
+
+.stat-card .num {
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--primary);
+}
+
+.stat-card .lbl {
+  font-size: 11px;
+  color: var(--text2);
+  margin-top: 2px;
+}
+
+/* ===== PRODUCT GRID ===== */
+.products {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+@media(min-width:600px){
+  .products { grid-template-columns: repeat(3,1fr); }
+}
+
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  transition: transform 0.2s;
+  cursor: pointer;
+  animation: fadeIn 0.4s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity:0; transform:translateY(12px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+.card:active { transform: scale(0.97); }
+
+.card-img {
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  display: block;
+  background: var(--bg3);
+}
+
+.card-img-placeholder {
+  width: 100%;
+  height: 140px;
+  background: linear-gradient(135deg, var(--bg3), var(--bg2));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+}
+
+.card-body { padding: 10px; }
+
+.card-title {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-price {
+  color: var(--primary);
+  font-size: 16px;
+  font-weight: 900;
+  margin-bottom: 4px;
+}
+
+.card-loc {
+  color: var(--text2);
+  font-size: 11px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.call-btn {
+  display: block;
+  background: var(--green);
+  color: white;
+  text-align: center;
+  padding: 7px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 700;
+  transition: opacity 0.2s;
+}
+.call-btn:active { opacity:0.8; }
+
+.card-date {
+  font-size: 10px;
+  color: var(--text2);
+  margin-top: 5px;
+  text-align: left;
+}
+
+/* ===== EMPTY STATE ===== */
+.empty {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text2);
+}
+.empty .empty-icon { font-size: 60px; margin-bottom: 12px; }
+.empty p { font-size: 15px; }
+
+/* ===== MAP ===== */
+#map {
+  height: 320px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+
+.map-legend {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--text2);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ===== FORM ===== */
+.form-section {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.form-section h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.form-group { margin-bottom: 12px; }
+
+.form-group label {
+  display: block;
+  font-size: 12px;
+  color: var(--text2);
+  margin-bottom: 5px;
+  font-weight: 600;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  background: var(--bg3);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 14px;
+  color: var(--text);
+  font-family: 'Cairo', sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+  -webkit-appearance: none;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  border-color: var(--primary);
+}
+
+.form-group select option { background: var(--bg3); }
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* Image Upload */
+.img-upload {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s;
+  position: relative;
+}
+
+.img-upload:hover, .img-upload.dragover {
+  border-color: var(--primary);
+}
+
+.img-upload input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+
+.img-upload .upload-icon { font-size: 36px; margin-bottom: 8px; }
+.img-upload p { font-size: 13px; color: var(--text2); }
+
+.img-previews {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.img-preview-thumb {
+  width: 70px;
+  height: 70px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 2px solid var(--primary);
+}
+
+/* Submit Button */
+.submit-btn {
+  width: 100%;
+  padding: 15px;
+  background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+  color: white;
+  border: none;
+  border-radius: var(--radius);
+  font-family: 'Cairo', sans-serif;
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 4px 15px rgba(230,48,0,0.4);
+  transition: all 0.2s;
+  letter-spacing: 0.5px;
+}
+
+.submit-btn:active { transform: scale(0.98); opacity: 0.9; }
+
+/* ===== TOAST ===== */
+.toast {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: var(--green);
+  color: white;
+  padding: 12px 24px;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 700;
+  z-index: 9999;
+  transition: transform 0.3s ease;
+  box-shadow: 0 4px 20px rgba(0,200,83,0.4);
+  white-space: nowrap;
+}
+
+.toast.show { transform: translateX(-50%) translateY(0); }
+.toast.error { background: var(--primary); box-shadow: 0 4px 20px rgba(230,48,0,0.4); }
+
+/* ===== BOTTOM NAV ===== */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--bg2);
+  border-top: 1px solid var(--border);
+  display: flex;
+  z-index: 1000;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.nav-btn {
+  flex: 1;
+  padding: 10px 8px;
+  background: none;
+  border: none;
+  color: var(--text2);
+  font-family: 'Cairo', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transition: color 0.2s;
+}
+
+.nav-btn .nav-icon {
+  font-size: 20px;
+  transition: transform 0.2s;
+}
+
+.nav-btn.active { color: var(--primary); }
+.nav-btn.active .nav-icon { transform: scale(1.1); }
+
+/* Add button in nav */
+.nav-add {
+  position: relative;
+  top: -8px;
+}
+
+.nav-add .nav-icon-wrap {
+  width: 50px;
+  height: 50px;
+  background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  box-shadow: 0 4px 15px rgba(230,48,0,0.5);
+  color: white;
+  margin-bottom: 2px;
+}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* ===== PROFILE PAGE ===== */
+.profile-header {
+  background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+  border-radius: var(--radius);
+  padding: 24px;
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.profile-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  margin: 0 auto 12px;
+  border: 3px solid rgba(255,255,255,0.4);
+}
+
+.profile-name { font-size: 18px; font-weight: 900; }
+.profile-sub { font-size: 12px; opacity: 0.8; margin-top: 4px; }
+
+.menu-list {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 16px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.15s;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.menu-item:last-child { border-bottom: none; }
+.menu-item:active { background: var(--bg3); }
+
+.menu-icon { font-size: 20px; width: 28px; text-align: center; }
+.menu-label { flex: 1; font-size: 14px; font-weight: 600; }
+.menu-arrow { color: var(--text2); font-size: 12px; }
+
+/* ===== INSTALL BANNER ===== */
+.install-banner {
+  background: linear-gradient(135deg, #1A1A2E, #16213E);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  cursor: pointer;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(230,48,0,0.2); }
+  50%      { box-shadow: 0 0 0 6px rgba(230,48,0,0); }
+}
+
+.install-icon { font-size: 32px; }
+.install-text { flex: 1; }
+.install-text strong { font-size: 14px; display: block; }
+.install-text span { font-size: 11px; color: var(--text2); }
+.install-arrow { font-size: 20px; color: var(--primary); }
+
+/* ===== PAGE SCROLL PADDING ===== */
+.page { padding-bottom: 80px; }
+
+/* ===== BADGE ===== */
+.badge {
+  display: inline-block;
+  background: var(--primary);
+  color: white;
+  border-radius: 10px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+.badge.new { background: var(--accent); color: #000; }
+
+/* ===== LEAFLET DARK OVERRIDE ===== */
+.leaflet-container { background: #1a1a1a !important; }
+.leaflet-tile { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">🛞</div>
+      <div class="logo-text">
+        <h1>عجلات DZ</h1>
+        <span>سوق الجزائر للعجلات</span>
+      </div>
+    </div>
+    <div class="header-badge" id="adCount">0 إعلان</div>
+  </div>
+</header>
+
+<!-- PAGES -->
+<div id="page-home" class="page active">
+
+  <!-- Install Banner -->
+  <div class="install-banner" id="installBanner" style="display:none" onclick="installApp()">
+    <div class="install-icon">📲</div>
+    <div class="install-text">
+      <strong>ثبّت التطبيق على هاتفك</strong>
+      <span>استخدمه بدون إنترنت بعد التثبيت</span>
+    </div>
+    <div class="install-arrow">←</div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat-card"><div class="num" id="stat-total">0</div><div class="lbl">إعلان</div></div>
+    <div class="stat-card"><div class="num" id="stat-today">0</div><div class="lbl">اليوم</div></div>
+    <div class="stat-card"><div class="num" id="stat-cities">0</div><div class="lbl">ولاية</div></div>
+  </div>
+
+  <!-- Search -->
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="ابحث عن عجلة، مقاس، ماركة...">
+  </div>
+
+  <!-- Filter Pills -->
+  <div class="filter-scroll">
+    <div class="pill active" onclick="filterPill(this,'all')">الكل</div>
+    <div class="pill" onclick="filterPill(this,'الجزائر')">الجزائر</div>
+    <div class="pill" onclick="filterPill(this,'وهران')">وهران</div>
+    <div class="pill" onclick="filterPill(this,'تلمسان')">تلمسان</div>
+    <div class="pill" onclick="filterPill(this,'قسنطينة')">قسنطينة</div>
+    <div class="pill" onclick="filterPill(this,'عنابة')">عنابة</div>
+    <div class="pill" onclick="filterPill(this,'سطيف')">سطيف</div>
+    <div class="pill" onclick="filterPill(this,'بجاية')">بجاية</div>
+  </div>
+
+  <!-- Products -->
+  <div class="products" id="products"></div>
+  <div class="empty" id="emptyState" style="display:none">
+    <div class="empty-icon">🛞</div>
+    <p>لا توجد إعلانات بعد</p>
+    <p style="font-size:13px;margin-top:6px">كن أول من ينشر إعلانًا!</p>
+  </div>
+</div>
+
+<!-- MAP PAGE -->
+<div id="page-map" class="page">
+  <div id="map"></div>
+  <div class="map-legend">
+    <span>📍</span>
+    <span>اضغط على أي نقطة لعرض تفاصيل الإعلان</span>
+  </div>
+</div>
+
+<!-- ADD AD PAGE -->
+<div id="page-add" class="page">
+
+  <div class="form-section">
+    <h3>📸 صور العجلة</h3>
+    <div class="img-upload" id="imgUploadArea">
+      <input type="file" id="imageInput" multiple accept="image/*">
+      <div class="upload-icon">📷</div>
+      <p>اضغط لإضافة صور</p>
+      <p style="font-size:11px;margin-top:4px;color:#666">يمكن إضافة عدة صور</p>
+    </div>
+    <div class="img-previews" id="imgPreviews"></div>
+  </div>
+
+  <div class="form-section">
+    <h3>🛞 معلومات العجلة</h3>
+    <div class="form-group">
+      <label>اسم ونوع العجلة *</label>
+      <input type="text" id="f-title" placeholder="مثال: Bridgestone 205/55 R16">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>السعر (دج) *</label>
+        <input type="number" id="f-price" placeholder="5000">
+      </div>
+      <div class="form-group">
+        <label>الكمية</label>
+        <input type="number" id="f-qty" placeholder="4" value="4">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>وصف (اختياري)</label>
+      <textarea id="f-desc" rows="2" placeholder="حالة العجلة، المقاس، ملاحظات..."></textarea>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <h3>📍 الموقع</h3>
+    <div class="form-group">
+      <label>الولاية *</label>
+      <select id="f-wilaya"></select>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>الدائرة</label>
+        <select id="f-daira"></select>
+      </div>
+      <div class="form-group">
+        <label>البلدية</label>
+        <select id="f-baladia"></select>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <h3>📞 معلومات الاتصال</h3>
+    <div class="form-group">
+      <label>رقم الهاتف *</label>
+      <input type="tel" id="f-phone" placeholder="0551 234 567">
+    </div>
+  </div>
+
+  <button class="submit-btn" onclick="submitAd()">🚀 نشر الإعلان</button>
+</div>
+
+<!-- PROFILE PAGE -->
+<div id="page-profile" class="page">
+  <div class="profile-header">
+    <div class="profile-avatar">👤</div>
+    <div class="profile-name">مرحبًا!</div>
+    <div class="profile-sub">عضو في سوق عجلات DZ</div>
+  </div>
+
+  <div class="menu-list">
+    <div class="menu-item" onclick="showMyAds()">
+      <span class="menu-icon">📋</span>
+      <span class="menu-label">إعلاناتي</span>
+      <span class="badge" id="myAdsCount">0</span>
+      <span class="menu-arrow">›</span>
+    </div>
+    <div class="menu-item" onclick="installApp()">
+      <span class="menu-icon">📲</span>
+      <span class="menu-label">تثبيت التطبيق</span>
+      <span class="badge new">جديد</span>
+      <span class="menu-arrow">›</span>
+    </div>
+    <div class="menu-item" onclick="shareApp()">
+      <span class="menu-icon">🔗</span>
+      <span class="menu-label">مشاركة التطبيق</span>
+      <span class="menu-arrow">›</span>
+    </div>
+    <div class="menu-item" onclick="clearAllAds()">
+      <span class="menu-icon">🗑️</span>
+      <span class="menu-label">حذف جميع إعلاناتي</span>
+      <span class="menu-arrow">›</span>
+    </div>
+    <div class="menu-item">
+      <span class="menu-icon">ℹ️</span>
+      <span class="menu-label">عن التطبيق – الإصدار 1.0</span>
+      <span class="menu-arrow">›</span>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="nav-home" onclick="goPage('home')">
+    <span class="nav-icon">🏠</span>الرئيسية
+  </button>
+  <button class="nav-btn" id="nav-map" onclick="goPage('map')">
+    <span class="nav-icon">🗺️</span>الخريطة
+  </button>
+  <button class="nav-btn nav-add" id="nav-add" onclick="goPage('add')">
+    <div class="nav-icon-wrap">+</div>
+    <span style="font-size:10px">نشر</span>
+  </button>
+  <button class="nav-btn" id="nav-profile" onclick="goPage('profile')">
+    <span class="nav-icon">👤</span>حسابي
+  </button>
+</nav>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- Leaflet -->
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const locations = {
+  "الجزائر":{"باب الواد":["باب الواد","القصبة"],"الحراش":["الحراش","بوروبة"],"بئر مراد رايس":["بئر مراد رايس","الأبيار"],"دار البيضاء":["دار البيضاء","شراقة"]},
+  "وهران":{"وهران":["وهران","بئر الجير","السانيا","خميستي"],"أرزيو":["أرزيو","بطيوة"],"ع الثلاثاء":["مغنية","سوق الثلاثاء"]},
+  "تلمسان":{"تلمسان":["تلمسان","الرمشي","شتوان"],"مغنية":["مغنية","سوق الثلاثاء","حمام بوغرارة"],"نجادة":["نجادة","صبرة"]},
+  "قسنطينة":{"قسنطينة":["قسنطينة","عين الباي","الخروب"],"الحامة":["الحامة","ديدوش مراد"]},
+  "عنابة":{"عنابة":["عنابة","سيدي عمار","البوني"],"الحجار":["الحجار","القالة"]},
+  "سطيف":{"سطيف":["سطيف","عين أزال","بئر العرش"],"العلمة":["العلمة","بوعنداس"]},
+  "بجاية":{"بجاية":["بجاية","أقبو","تيشي"],"خربة أولاد نايل":["أمالو","سيدي عيش"]},
+  "البليدة":{"البليدة":["البليدة","بوفاريك","لارباعطاش"],"المدية":["المدية","كاف لخضر"]},
+  "تيزي وزو":{"تيزي وزو":["تيزي وزو","عين الحمام","إفرحون"],"ذراع بن خدة":["ذراع بن خدة","بوغني"]},
+  "بسكرة":{"بسكرة":["بسكرة","طولقة","أوماش"],"سيدي عقبة":["سيدي عقبة","جمورة"]}
+};
+
+const wilayaCoords = {
+  "الجزائر":[36.7528,3.042],"وهران":[35.6971,-0.6308],"تلمسان":[34.8828,-1.3156],
+  "قسنطينة":[36.3650,6.6147],"عنابة":[36.9000,7.7667],"سطيف":[36.1906,5.4132],
+  "بجاية":[36.7509,5.0556],"البليدة":[36.4701,2.8288],"تيزي وزو":[36.7169,4.0497],"بسكرة":[34.8553,5.7297]
+};
+
+// ============================================================
+// STATE
+// ============================================================
+let ads = JSON.parse(localStorage.getItem('wads')) || [];
+let currentPage = 'home';
+let filterWilaya = 'all';
+let deferredPrompt = null;
+let map, markers = [];
+let imageFiles = [];
+
+// ============================================================
+// PWA
+// ============================================================
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBanner').style.display = 'flex';
+});
+
+async function installApp() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') showToast('✅ تم تثبيت التطبيق!');
+    deferredPrompt = null;
+    document.getElementById('installBanner').style.display = 'none';
+  } else {
+    showToast('افتح القائمة ← "إضافة إلى الشاشة الرئيسية"', 'error');
+  }
+}
+
+function shareApp() {
+  if (navigator.share) {
+    navigator.share({ title: 'عجلات DZ', text: 'سوق بيع وشراء عجلات السيارات في الجزائر', url: location.href });
+  } else {
+    navigator.clipboard.writeText(location.href).then(()=>showToast('✅ تم نسخ الرابط'));
+  }
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function goPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  currentPage = name;
+  if (name === 'map') initMap();
+  if (name === 'profile') updateProfile();
+  window.scrollTo(0, 0);
+}
+
+// ============================================================
+// FORM – LOCATION SELECTS
+// ============================================================
+function initForm() {
+  const wSel = document.getElementById('f-wilaya');
+  wSel.innerHTML = '<option value="">اختر الولاية *</option>';
+  for (let w in locations) {
+    const o = document.createElement('option'); o.value = w; o.text = w; wSel.appendChild(o);
+  }
+  document.getElementById('f-daira').innerHTML = '<option>اختر الدائرة</option>';
+  document.getElementById('f-baladia').innerHTML = '<option>اختر البلدية</option>';
+}
+
+document.getElementById('f-wilaya').onchange = function() {
+  const dSel = document.getElementById('f-daira');
+  dSel.innerHTML = '<option>اختر الدائرة</option>';
+  document.getElementById('f-baladia').innerHTML = '<option>اختر البلدية</option>';
+  const dairas = locations[this.value] || {};
+  for (let d in dairas) { const o = document.createElement('option'); o.value = d; o.text = d; dSel.appendChild(o); }
+};
+
+document.getElementById('f-daira').onchange = function() {
+  const bSel = document.getElementById('f-baladia');
+  bSel.innerHTML = '<option>اختر البلدية</option>';
+  const w = document.getElementById('f-wilaya').value;
+  const bals = (locations[w] || {})[this.value] || [];
+  bals.forEach(b => { const o = document.createElement('option'); o.value = b; o.text = b; bSel.appendChild(o); });
+};
+
+// ============================================================
+// IMAGE UPLOAD
+// ============================================================
+document.getElementById('imageInput').onchange = function() {
+  imageFiles = Array.from(this.files);
+  const prev = document.getElementById('imgPreviews');
+  prev.innerHTML = '';
+  imageFiles.forEach(f => {
+    const r = new FileReader();
+    r.onload = e => {
+      const img = document.createElement('img');
+      img.className = 'img-preview-thumb';
+      img.src = e.target.result;
+      prev.appendChild(img);
+    };
+    r.readAsDataURL(f);
+  });
+};
+
+// ============================================================
+// SUBMIT AD
+// ============================================================
+function submitAd() {
+  const title = document.getElementById('f-title').value.trim();
+  const price = document.getElementById('f-price').value.trim();
+  const phone = document.getElementById('f-phone').value.trim();
+  const wilaya = document.getElementById('f-wilaya').value;
+  const daira = document.getElementById('f-daira').value;
+  const baladia = document.getElementById('f-baladia').value;
+  const desc = document.getElementById('f-desc').value.trim();
+  const qty = document.getElementById('f-qty').value;
+
+  if (!title || !price || !phone || !wilaya || wilaya === '') {
+    showToast('⚠️ يرجى ملء الحقول الإلزامية', 'error'); return;
+  }
+
+  const coords = wilayaCoords[wilaya] || [28.0339, 1.6596];
+  const jitter = (Math.random() - 0.5) * 0.08;
+
+  const save = () => {
+    const ad = {
+      id: Date.now(),
+      title, price, phone, wilaya, daira, baladia, desc, qty,
+      lat: coords[0] + jitter,
+      lng: coords[1] + jitter,
+      date: new Date().toLocaleDateString('ar-DZ'),
+      image: document.querySelector('.img-preview-thumb')?.src || ''
+    };
+    ads.unshift(ad);
+    localStorage.setItem('wads', JSON.stringify(ads));
+    updateStats();
+    displayAds(ads);
+    showToast('✅ تم نشر إعلانك بنجاح!');
+    resetForm();
+    goPage('home');
+  };
+
+  if (imageFiles.length > 0) {
+    const r = new FileReader();
+    r.onload = e => {
+      const imgData = e.target.result;
+      const ad = { id: Date.now(), title, price, phone, wilaya, daira, baladia, desc, qty,
+        lat: coords[0]+jitter, lng: coords[1]+jitter, date: new Date().toLocaleDateString('ar-DZ'), image: imgData };
+      ads.unshift(ad);
+      localStorage.setItem('wads', JSON.stringify(ads));
+      updateStats(); displayAds(ads);
+      showToast('✅ تم نشر إعلانك بنجاح!');
+      resetForm(); goPage('home');
+    };
+    r.readAsDataURL(imageFiles[0]);
+  } else {
+    save();
+  }
+}
+
+function resetForm() {
+  ['f-title','f-price','f-phone','f-desc','f-qty'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-qty').value = '4';
+  document.getElementById('imgPreviews').innerHTML = '';
+  imageFiles = [];
+  initForm();
+}
+
+// ============================================================
+// DISPLAY ADS
+// ============================================================
+function displayAds(list) {
+  const container = document.getElementById('products');
+  const empty = document.getElementById('emptyState');
+  container.innerHTML = '';
+  if (list.length === 0) { empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  list.forEach(ad => {
+    const imgHtml = ad.image
+      ? `<img class="card-img" src="${ad.image}" loading="lazy">`
+      : `<div class="card-img-placeholder">🛞</div>`;
+    container.innerHTML += `
+      <div class="card">
+        ${imgHtml}
+        <div class="card-body">
+          <div class="card-title">${ad.title}</div>
+          <div class="card-price">${Number(ad.price).toLocaleString('ar')} دج</div>
+          <div class="card-loc">📍 ${ad.wilaya}${ad.baladia && ad.baladia !== 'اختر البلدية' ? ' · '+ad.baladia : ''}</div>
+          <a class="call-btn" href="tel:${ad.phone}">📞 اتصل بالبائع</a>
+          <div class="card-date">${ad.date || ''}</div>
+        </div>
+      </div>`;
+  });
+}
+
+// ============================================================
+// SEARCH & FILTER
+// ============================================================
+document.getElementById('searchInput').oninput = function() {
+  const q = this.value.toLowerCase();
+  let filtered = filterWilaya === 'all' ? ads : ads.filter(a => a.wilaya === filterWilaya);
+  if (q) filtered = filtered.filter(a => a.title.toLowerCase().includes(q) || a.wilaya.includes(q));
+  displayAds(filtered);
+};
+
+function filterPill(el, wilaya) {
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  filterWilaya = wilaya;
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  let filtered = wilaya === 'all' ? ads : ads.filter(a => a.wilaya === wilaya);
+  if (q) filtered = filtered.filter(a => a.title.toLowerCase().includes(q));
+  displayAds(filtered);
+}
+
+// ============================================================
+// STATS
+// ============================================================
+function updateStats() {
+  const today = new Date().toLocaleDateString('ar-DZ');
+  const todayAds = ads.filter(a => a.date === today).length;
+  const cities = [...new Set(ads.map(a => a.wilaya))].length;
+  document.getElementById('stat-total').textContent = ads.length;
+  document.getElementById('stat-today').textContent = todayAds;
+  document.getElementById('stat-cities').textContent = cities;
+  document.getElementById('adCount').textContent = ads.length + ' إعلان';
+}
+
+// ============================================================
+// MAP
+// ============================================================
+function initMap() {
+  if (map) {
+    markers.forEach(m => map.removeLayer(m));
+    markers = [];
+  } else {
+    map = L.map('map').setView([28.0339, 1.6596], 5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(map);
+  }
+  ads.forEach(ad => {
+    if (ad.lat && ad.lng) {
+      const icon = L.divIcon({
+        html: `<div style="background:var(--primary);color:white;padding:3px 7px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap;font-family:Cairo,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,0.4)">${Number(ad.price).toLocaleString()}</div>`,
+        className: '', iconAnchor: [20, 10]
+      });
+      const m = L.marker([ad.lat, ad.lng], { icon })
+        .addTo(map)
+        .bindPopup(`<b>${ad.title}</b><br>${ad.price} دج<br>📍 ${ad.wilaya}`);
+      markers.push(m);
+    }
+  });
+}
+
+// ============================================================
+// PROFILE
+// ============================================================
+function updateProfile() {
+  document.getElementById('myAdsCount').textContent = ads.length;
+}
+
+function showMyAds() {
+  goPage('home');
+  filterWilaya = 'all';
+  displayAds(ads);
+}
+
+function clearAllAds() {
+  if (confirm('هل تريد حذف جميع الإعلانات؟')) {
+    ads = [];
+    localStorage.removeItem('wads');
+    updateStats();
+    displayAds(ads);
+    showToast('🗑️ تم حذف جميع الإعلانات');
+    goPage('home');
+  }
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (type === 'error' ? ' error' : '');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+initForm();
+updateStats();
+displayAds(ads);
+</script>
+</body>
+</html>
